@@ -62,7 +62,7 @@ Example 2 ⟨trace id⟩ có tên `hello-agent-request` và đủ tag/metadata.
 - **Field yếu nhất: `escalate` (50%)**, sau đó `priority` (55%). Đọc prompt v1: chỉ có câu
   "escalate là true hoặc false" và "priority là P1, P2 hoặc P3", **không có luật** khi nào escalate hay P1/P2/P3 là gì.
   Lỗi đi theo hai chiều: escalate thừa với ticket thường và bỏ sót ticket nghiêm trọng. Trace minh họa (lọc
-  Langfuse theo version `v1-417e8368`, ảnh `submission/evidence/cp2-langfuse-filter-v1.png`):
+  Langfuse theo version `v1-417e8368`, ảnh `submission/evidence/cp2-langfuse-filter-v1.jpg`: bộ lọc `version:v1-417e8368`; trace từng ticket: `cp2-trace-T012-v1.jpg`, `cp2-trace-T001-v1.jpg`):
   - `43f9497c9b48cb2f308feb420eecd414`, **T012**: "màn hình 27 inch trong đơn LX257122 bị ướt và hỏng mạch, trị giá 1.200.000 đồng…".
     Gold `hang_hong/P1/escalate=true`, output `"priority": "P3", "escalate": false`: hàng hỏng có thiệt hại tiền nhưng
     bị xếp P3 và không chuyển cấp.
@@ -143,7 +143,7 @@ tính **đủ 5 check** rồi FAIL nếu có check hỏng (mỗi check hỏng m�
 - **Link PR có check `eval-gate` xanh:** https://github.com/PH31M/K5-Track2-DAY26-PhamHoangDucMinh-2A202604114-LLMOps-AgentOps-Release-Observability/pull/1 (`eval-gate / gate (pull_request)` thành công trong 7s). Ảnh: `submission/evidence/cp4-pr-green.jpg`.
 - **So sánh trace v1 và v2 trên cùng ticket T033** ("điện thoại trong đơn LX930265 bị ướt và hỏng mạch, trị giá 4.500.000 đồng",
   gold `hang_hong/P1/true`): v1 `a3e8c33159165be0b3ce350529c7a460` trả `P3, escalate=false`; v2 `afaec16f8271b5fbb002a696c54320a4` trả `P1, escalate=true` (đúng cả 3 field).
-  Ảnh `submission/evidence/cp4-trace-v1-vs-v2.png`.
+  Ảnh `submission/evidence/cp4-trace-T033-v1.jpg` (field_accuracy 0.33) và `cp4-trace-T033-v2.jpg` (field_accuracy 1.00).
 
 ## 6. CP5 — Báo cáo sự cố hotfix
 
@@ -168,7 +168,7 @@ tính **đủ 5 check** rồi FAIL nếu có check hỏng (mỗi check hỏng m�
   Commit message nói về "summary sáng tạo", nhưng temperature là tham số của **toàn bộ** output (cả category, priority,
   escalate và cú pháp JSON), không riêng phần summary.
 - **Nguyên nhân gốc và chuỗi bằng chứng:** `params.temperature` 0.2 → **1.3** (field duy nhất đổi).
-  1. *Biểu hiện trong trace* (lọc Langfuse theo version `cand-0150396d`, ảnh `cp5-trace-hotfix-1.png`, `cp5-trace-hotfix-2.png`):
+  1. *Biểu hiện trong trace* (lọc Langfuse theo version `cand-0150396d`, ảnh `submission/evidence/cp5-trace-hotfix-1.jpg`, `cp5-trace-hotfix-2.jpg`):
      - `1c6f45f6bde4cae0363b2504fd414997`, **T002**: output `{"category": "sai_dia_chi", "priority": P3", …}`, **thiếu dấu nháy mở** ở giá trị
        priority → JSON không parse được, generation có level WARNING "JSON không hợp lệ (finish_reason=stop)", score `json_valid = 0`.
        Cùng ticket ở v2 đúng cả 3 field. `finish_reason=stop` loại trừ nguyên nhân cắt token (`max_tokens` không đổi).

@@ -147,16 +147,16 @@ tính **đủ 5 check** rồi FAIL nếu có check hỏng (mỗi check hỏng m�
 
 ## 6. CP5 — Báo cáo sự cố hotfix
 
-- **Timeline** (giờ UTC trong audit; release id ở `release/audit_log.jsonl`):
+- **Timeline** (ngày 2026-12-12, giờ UTC theo audit/log, tức 23:43–23:45 GMT+7; release id ở `release/audit_log.jsonl`):
 
 | Thời điểm | Sự kiện | Release |
 |---|---|---|
-| ⟨t0⟩ | `make-fault` sinh `v3-hotfix.yaml`, commit message "Tăng độ sáng tạo cho phần summary gửi khách" | — |
-| ⟨t1⟩ | PR thêm v3-hotfix → `eval-gate` **đỏ** (exit 1). Không merge | ⟨link PR⟩ |
-| ⟨t2⟩ | `release` → gate **FAIL** → **BLOCKED**, production giữ v2 | ⟨rel-id⟩ |
-| ⟨t3⟩ | Sales ép: override `emergency-promotion-v1`, ticket `INC-2611` → **OVERRIDE-PROMOTED**, production = v3 | ⟨rel-id⟩ |
-| ⟨t4⟩ | `eval --label production` → thấy regression trên Langfuse (score 48.3%, 6 trace JSON hỏng) | — |
-| ⟨t5⟩ | `rollback --to-version 2 … --ticket INC-2611` → production = v2 | ⟨rel-id⟩ |
+| 16:43:52 | `make-fault` sinh `v3-hotfix.yaml`, commit message "Tăng độ sáng tạo cho phần summary gửi khách" | — |
+| ~16:44 | PR #2 thêm v3-hotfix → `eval-gate` **đỏ** (exit 1, failing after 10s). Không merge | [PR #2](https://github.com/PH31M/K5-Track2-DAY26-PhamHoangDucMinh-2A202604114-LLMOps-AgentOps-Release-Observability/pull/2) |
+| 16:45:16 | `release` → gate **FAIL** → **BLOCKED**, production giữ v2 | `rel-d87f375782` |
+| 16:45:22 | Sales ép: override `emergency-promotion-v1`, ticket `INC-2611` → **OVERRIDE-PROMOTED**, production = v3 | `rel-eaa25d02e5` |
+| 16:45:22 | `eval --label production` (version `v3-0150396d`) → thấy regression trên Langfuse: score 48.3%, 6 trace JSON hỏng, ví dụ T002 `45cbbba3e1aabd0bfc4a2c39545df98a` | — |
+| 16:45:27 | `rollback --to-version 2 … --ticket INC-2611` → production = v2 | `rel-ffedd1b508` |
 
 - **Thay đổi trong hotfix** (`submission/evidence/cp5-diff.txt`):
   ```text
@@ -169,14 +169,14 @@ tính **đủ 5 check** rồi FAIL nếu có check hỏng (mỗi check hỏng m�
   escalate và cú pháp JSON), không riêng phần summary.
 - **Nguyên nhân gốc và chuỗi bằng chứng:** `params.temperature` 0.2 → **1.3** (field duy nhất đổi).
   1. *Biểu hiện trong trace* (lọc Langfuse theo version `cand-0150396d`, ảnh `cp5-trace-hotfix-1.png`, `cp5-trace-hotfix-2.png`):
-     - ⟨trace id⟩, **T002**: output `{"category": "sai_dia_chi", "priority": P3", …}`, **thiếu dấu nháy mở** ở giá trị
+     - `1c6f45f6bde4cae0363b2504fd414997`, **T002**: output `{"category": "sai_dia_chi", "priority": P3", …}`, **thiếu dấu nháy mở** ở giá trị
        priority → JSON không parse được, generation có level WARNING "JSON không hợp lệ (finish_reason=stop)", score `json_valid = 0`.
        Cùng ticket ở v2 đúng cả 3 field. `finish_reason=stop` loại trừ nguyên nhân cắt token (`max_tokens` không đổi).
-     - ⟨trace id⟩, **T030**: output `{"category": "hoan_tien", "priority": P1", "escalate": true, …}`: vừa hỏng JSON vừa
+     - `ee9bb0488959fbe0cb2a403b7eec6328`, **T030**: output `{"category": "hoan_tien", "priority": P1", "escalate": true, …}`: vừa hỏng JSON vừa
        **sai category** (gold `hang_hong`). Sampling nóng làm sai cả nội dung, không chỉ cú pháp.
      - Tổng: 6/20 trace JSON hỏng (T002, T008, T011, T026, T030, T049), không có tool error (span `lookup_order` OK
        vì tool schema không đổi), latency/cost giữ nguyên. Lỗi nằm ở decoding, không ở tool hay model.
-  2. *Check gate hỏng* (`submission/reports/⟨rel-id blocked⟩-gate.json`, `cp5-ci-v3.txt`):
+  2. *Check gate hỏng* (`submission/reports/rel-d87f375782-gate.json`, `cp5-ci-v3.txt`):
      - `json_valid_rate` = **0.70** < 0.95
      - `score_drop` = **0.4333** > 0.02 (91.7% → 48.3%; category 95→65, priority 95→40, escalate 85→40)
      - tool_error 0.0, p95 ratio 1.000, cost ratio 1.000 đều OK, nên lỗi khớp với một thay đổi decoding thuần túy.
@@ -197,8 +197,9 @@ tính **đủ 5 check** rồi FAIL nếu có check hỏng (mỗi check hỏng m�
   - không override khi check hỏng là an toàn/JSON (lỗi làm hỏng hệ thống downstream), chỉ cho khi check hỏng là cost/latency;
   - review mọi override trong post-mortem hằng tuần.
 - **Rollback:** `python src/run.py rollback --to-version 2 --reason "Hotfix v3 (temperature 1.3) làm json_valid 95%->70%,
-  score giảm mạnh trên production; quay về v2" --ticket INC-2611`. Thời gian: ⟨x.xx⟩ s wall-clock (log
-  `cp5-rollback.txt`, gồm cả khởi động Python). Chỉ cần: số version đích (v2 còn nguyên trong registry, digest
+  score giảm mạnh trên production; quay về v2" --ticket INC-2611`. Thời gian: **1.24 s** wall-clock (log
+  `cp5-rollback.txt`, gồm cả khởi động Python và mirror nhãn sang Langfuse); từ lúc override (16:45:22) tới khi production
+  về v2 (16:45:27) là 5 giây, gồm cả lần eval quan sát production. Chỉ cần: số version đích (v2 còn nguyên trong registry, digest
   `sha256:ac117649452c428f` khớp file), reason và ticket. Nhanh hơn rollback code vì **không build, không deploy, không chạy
   lại eval**: rollback chỉ dời một con trỏ (nhãn `production`: v3 → v2) trong registry và ghi một dòng audit. Thứ được
   khôi phục là đúng bundle đã qua gate, xác định bằng digest. Rollback code thì phải revert commit, chờ CI/CD, build image,
@@ -210,7 +211,7 @@ tính **đủ 5 check** rồi FAIL nếu có check hỏng (mỗi check hỏng m�
   - Ràng buộc tĩnh trước khi eval: `temperature ≤ 0.5` cho bundle phân loại (lint bundle trong CI).
   - Không release sau 22h trừ khi có incident ticket; mọi hotfix đều đi đường PR + gate như bản thường.
   - Sau mọi override: tự động `eval --label production` và cảnh báo nếu `score_drop` > ngưỡng, kèm rollback một lệnh.
-- **Link PR có check `eval-gate` đỏ:** ⟨link PR⟩. Ảnh: `submission/evidence/cp5-pr-red.png`.
+- **Link PR có check `eval-gate` đỏ:** https://github.com/PH31M/K5-Track2-DAY26-PhamHoangDucMinh-2A202604114-LLMOps-AgentOps-Release-Observability/pull/2 (`eval-gate / gate (pull_request)` failing, không merge). Ảnh: `submission/evidence/cp5-pr-red.jpg`.
 
 ## 7. Bonus
 
@@ -259,11 +260,15 @@ tính **đủ 5 check** rồi FAIL nếu có check hỏng (mỗi check hỏng m�
 - **Registry/audit là append-only, không được sửa tay:** để không làm bẩn `release/registry.json` và `audit_log.jsonl`
   khi thử, tôi chạy thử toàn bộ CP2–CP5 trên một bản sao repo tạm, rồi mới chạy lần thật có trace (script
   `scratch/run_lab.sh`, mỗi phase ghi log vào `submission/evidence/`).
-- ⟨Lỗi gặp khi chạy thật (Gemini 429/503, Langfuse…), log đã che key, nếu có⟩
+- **PR #1 lúc đầu không có check nào (Checks 0):** repo được tạo bằng fork nên GitHub tắt workflow mặc định
+  ("Workflows aren't being run on this forked repository"). Cách xử lý: bật Actions ở tab Actions, rồi đẩy một commit rỗng
+  lên `cp4-v2` vì event `pull_request` không tự chạy lại cho PR đã mở. Sau đó `eval-gate` chạy và xanh.
+- **Langfuse public key sai định dạng:** khối `.env` mẫu trên trang API Keys của Langfuse điền project id vào chỗ
+  `LANGFUSE_PUBLIC_KEY`. Đã thay bằng public key thật (`pk-lf-…`) lấy từ bảng key và kiểm tra lại bằng `auth_check()`.
 
 ## 9. Tự đánh giá
 
-- Điểm tự chấm theo `RUBRIC.md`: C1 ⟨/10⟩ · C2 14/15 · C3 24/25 · C4 ⟨/20⟩ · C5 ⟨/20⟩ · C6 ⟨/10⟩ · Bonus B1 5/5, B2 5/5
+- Điểm tự chấm theo `RUBRIC.md`: C1 ⟨/10⟩ · C2 14/15 · C3 24/25 · C4 19/20 · C5 19/20 · C6 9/10 · Bonus B1 5/5, B2 5/5
   (C1, C4–C6 phụ thuộc ảnh trace/PR sau lần chạy thật).
 - Test: `pytest -q` → 40 passed (9 công khai + 31 tự viết).
 - Điều học được nhiều nhất: gate không trả lời "bản này tốt không" mà trả lời "đã đủ bằng chứng chưa". Ba trạng thái

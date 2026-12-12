@@ -1,0 +1,15 @@
+$ python src/run.py status
+# 2026-12-12T16:45:27Z
+production -> v2 sha256:ac117649452c428f (release/bundles/v2.yaml)
+  v1 sha256:417e8368e80dc27a logix-mini release/bundles/v1.yaml | v1 baseline production
+  v2 sha256:ac117649452c428f logix-mini release/bundles/v2.yaml | v2: thêm luật escalate (field yếu nhất ở CP2, 50%) + luật P1/P2/P3 (55%) + ví dụ mẫu; giữ model logix-mini, temperature 0.2, tool schema <- production
+  v3 sha256:0150396d525fe01e logix-mini release/bundles/v3-hotfix.yaml | Tăng độ sáng tạo cho phần summary gửi khách
+
+Audit gần nhất:
+  2026-12-12T16:39:24+00:00 rel-8da54cd998 INCONCLUSIVE paused             v2 -> production v1
+  2026-12-12T16:39:31+00:00 rel-3b69875b8b PASS         promoted           v2 -> production v2
+  2026-12-12T16:45:16+00:00 rel-d87f375782 FAIL         blocked            v3 -> production v2
+  2026-12-12T16:45:22+00:00 rel-eaa25d02e5 FAIL         override-promoted  v3 -> production v3
+  2026-12-12T16:45:27+00:00 rel-ffedd1b508 ROLLBACK     rolled-back        v2 -> production v2
+# exit=0
+

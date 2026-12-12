@@ -1,0 +1,7 @@
+$ python src/run.py eval --label production --dataset peak --out submission/reports/eval-v2-peak.json
+# 2026-12-12T16:45:28Z
+v2.yaml [sha256:ac117649452c428f] dataset ds-b76095759e
+  n=20 (chấm 20, coverage 100.0%) | score 95.0% [cat 90.0%, pri 100.0%, esc 95.0%] | json_valid 100.0% | tool_err 0.0% | p95 1132 ms | cost/item $0.000085
+  report: submission/reports/eval-v2-peak.json
+# exit=0
+

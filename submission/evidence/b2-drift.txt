@@ -1,0 +1,11 @@
+$ python src/run.py drift
+# 2026-12-12T16:45:27Z
+category      của bạn   cao điểm
+  giao_tre       20.0%    57.5%
+  hang_hong      25.0%     5.0%
+  sai_dia_chi    30.0%    17.5%
+  hoan_tien      20.0%    10.0%
+  khac            5.0%    10.0%
+PSI = 0.8893 -> drift
+# exit=0
+

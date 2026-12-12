@@ -10,7 +10,7 @@
 
 - Họ tên: Phạm Hoàng Đức Minh
 - MSSV (trùng `student.yaml`): `2A202604114`
-- Email: ⟨email⟩
+- Email: phamminh31005@gmail.com
 - Link repository: https://github.com/PH31M/K5-Track2-DAY26-PhamHoangDucMinh-2A202604114-LLMOps-AgentOps-Release-Observability
 - Dataset version (in ra khi chạy `eval`): `ds-c4a987a3bd` (20 ticket, 10 ticket cần `lookup_order`); bộ peak: `ds-b76095759e`
 - Hệ điều hành / Python: macOS (Darwin 27.2) / Python 3.11.18; google-adk 2.16.1, langfuse 4.18.0
@@ -18,6 +18,11 @@
 ## 2. CP1 — Trace agent ADK
 
 Code: `src/part1_adk_tracing.py` (TODO 2–7). Log chạy: `submission/evidence/cp1-adk-run.txt`.
+
+> **Bị chặn bởi lỗi dịch vụ Gemini (xem mục 8 và RULES.md "Lỗi kỹ thuật").** Lúc 2026-12-12 16:49:58 UTC, Example 1 in `Agent error` và Example 2
+> dừng hẳn (`DynamicNodeFailError`, exit 1) vì Gemini trả `403 PERMISSION_DENIED: The Gemini API free tier is not available for this project. To use the Gemini API,
+> please set up billing…`. Langfuse vẫn xác thực được ("Langfuse client is authenticated and ready!") và TODO 2–7 đã cài đủ (script không
+> dừng ở `[TODO n]`), nhưng chưa có trace CP1 để chụp. Các ô `⟨...⟩` dưới đây sẽ được điền khi có key Gemini dùng được.
 
 | Example | Trace | Bằng chứng |
 |---|---|---|
@@ -263,6 +268,13 @@ tính **đủ 5 check** rồi FAIL nếu có check hỏng (mỗi check hỏng m�
 - **PR #1 lúc đầu không có check nào (Checks 0):** repo được tạo bằng fork nên GitHub tắt workflow mặc định
   ("Workflows aren't being run on this forked repository"). Cách xử lý: bật Actions ở tab Actions, rồi đẩy một commit rỗng
   lên `cp4-v2` vì event `pull_request` không tự chạy lại cho PR đã mở. Sau đó `eval-gate` chạy và xanh.
+- **CP1 — Gemini 403 (chưa giải quyết được):** key mới tạo trên Google AI Studio ("Default Gemini API Key", project
+  "Default Gemini Project", Billing tier: Free tier) bị từ chối với mọi model: `403 PERMISSION_DENIED. The Gemini API free tier is not
+  available for this project. To use the Gemini API, please set up billing to upgrade to the paid tier`. Thời điểm: 2026-12-12 16:49:58 UTC.
+  Đã thử: `gemini-3.5-flash` (mặc định), `gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-3.1-flash-lite`, đều trả cùng lỗi 403. Đây là giới
+  hạn ở mức project, không phải quota (không phải 429/503). `list models` vẫn chạy được nên key hợp lệ. Log đầy đủ (không chứa key):
+  `submission/evidence/cp1-adk-run.txt`. Hướng xử lý: bật billing cho project hoặc dùng key từ một project/tài khoản còn free tier, rồi chạy lại
+  `bash scratch/run_lab.sh cp1`.
 - **Langfuse public key sai định dạng:** khối `.env` mẫu trên trang API Keys của Langfuse điền project id vào chỗ
   `LANGFUSE_PUBLIC_KEY`. Đã thay bằng public key thật (`pk-lf-…`) lấy từ bảng key và kiểm tra lại bằng `auth_check()`.
 

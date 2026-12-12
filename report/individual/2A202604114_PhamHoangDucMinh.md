@@ -121,7 +121,7 @@ tính **đủ 5 check** rồi FAIL nếu có check hỏng (mỗi check hỏng m�
      (đơn kẹt/trễ, xử lý trong ngày), P3 (hỏi thông tin, không gấp). Luật escalate dựa vào P1 nên hai sửa đổi bổ trợ nhau.
   3. Một **ví dụ** đầu vào → JSON đầu ra.
   `commit_message`: "v2: thêm luật escalate (field yếu nhất ở CP2, 50%) + luật P1/P2/P3 (55%) + ví dụ mẫu; giữ model…".
-- **Metric v1 → v2** (`submission/reports/⟨rel-id promoted⟩-baseline.json` / `-candidate.json`):
+- **Metric v1 → v2** (`submission/reports/rel-3b69875b8b-baseline.json` / `-candidate.json`):
 
 | Metric | v1 | v2 | Δ |
 |---|---:|---:|---:|
@@ -136,13 +136,13 @@ tính **đủ 5 check** rồi FAIL nếu có check hỏng (mỗi check hỏng m�
   của model. Không đổi sang `logix-pro`: model đó đắt hơn ~16 lần/token input và chậm hơn ~950 ms base, sẽ đánh trượt
   `cost_ratio` và `p95_latency_ratio`. Phần còn sai: T008 (escalate), T049 (JSON hỏng ở cả v1 lẫn v2, do mock, không do prompt).
 - **Release** (`release/audit_log.jsonl`):
-  - `paused`: ⟨rel-id⟩, `--judge-timeout 0.3` → coverage 80% < 90% ở cả hai phía → **INCONCLUSIVE → PAUSED**, production vẫn v1.
+  - `paused`: `rel-8da54cd998`, `--judge-timeout 0.3` → coverage 80% < 90% ở cả hai phía → **INCONCLUSIVE → PAUSED**, production vẫn v1.
     Evidence: `submission/evidence/cp4-release-paused.txt`.
-  - `promoted`: ⟨rel-id⟩, **PASS** → **PROMOTED**, production → v2 (`sha256:ac117649452c428f`).
+  - `promoted`: `rel-3b69875b8b`, **PASS** → **PROMOTED**, production → v2 (`sha256:ac117649452c428f`).
     Evidence: `submission/evidence/cp4-release-promoted.txt`.
-- **Link PR có check `eval-gate` xanh:** ⟨link PR⟩. Ảnh: `submission/evidence/cp4-pr-green.png`.
+- **Link PR có check `eval-gate` xanh:** https://github.com/PH31M/K5-Track2-DAY26-PhamHoangDucMinh-2A202604114-LLMOps-AgentOps-Release-Observability/pull/1 (`eval-gate / gate (pull_request)` thành công trong 7s). Ảnh: `submission/evidence/cp4-pr-green.jpg`.
 - **So sánh trace v1 và v2 trên cùng ticket T033** ("điện thoại trong đơn LX930265 bị ướt và hỏng mạch, trị giá 4.500.000 đồng",
-  gold `hang_hong/P1/true`): v1 `a3e8c33159165be0b3ce350529c7a460` trả `P3, escalate=false`; v2 ⟨trace id⟩ trả `P1, escalate=true` (đúng cả 3 field).
+  gold `hang_hong/P1/true`): v1 `a3e8c33159165be0b3ce350529c7a460` trả `P3, escalate=false`; v2 `afaec16f8271b5fbb002a696c54320a4` trả `P1, escalate=true` (đúng cả 3 field).
   Ảnh `submission/evidence/cp4-trace-v1-vs-v2.png`.
 
 ## 6. CP5 — Báo cáo sự cố hotfix

@@ -63,8 +63,60 @@ def decide_and_record(*, release_id: str, gate_result: dict, candidate, baseline
        stage = "production"; override = dict override (nếu có) hoặc None;
        production_version_after = version đang giữ nhãn production SAU khi xử lý xong.
     """
-    # TODO CP4: hoàn thành hàm này.
-    raise NotImplementedError("TODO CP4: decide_and_record")
+    decision = gate_result.get("decision")
+    if decision not in ("PASS", "FAIL", "INCONCLUSIVE"):
+        raise ValueError(f"Kết quả gate không hợp lệ: {decision!r}")
+
+    # Kiểm tra override TRƯỚC mọi thay đổi: override sai thì không register, không promote, không ghi audit.
+    if override is not None:
+        _validate_override(override, policy)
+
+    entry = registry.register(candidate)
+    if decision == "PASS":
+        action = "promoted"
+    elif override is not None:
+        action = "override-promoted"
+    else:
+        action = "blocked" if decision == "FAIL" else "paused"
+
+    if action in ("promoted", "override-promoted"):
+        reason = f"{action} {release_id}"
+        if override is not None:
+            reason += f": {override['reason']} ({override['ticket']})"
+        registry.set_label(entry["version"], "production", reason=reason)
+
+    after = registry.by_label("production")
+    record = {
+        "release_id": release_id,
+        "timestamp": now(),
+        "actor": actor,
+        "stage": "production",
+        "decision": decision,
+        "action": action,
+        "candidate_version": entry["version"],
+        "candidate_digest": candidate.digest,
+        "baseline_version": baseline_entry.get("version"),
+        "baseline_digest": baseline_entry.get("digest"),
+        "policy_version": policy.get("policy_version"),
+        "dataset_version": dataset_version,
+        "evidence": evidence,
+        "override": dict(override) if override is not None else None,
+        "production_version_after": after["version"] if after else None,
+    }
+    append_audit(audit_path, record)
+    return record
+
+
+def _validate_override(override: dict, policy: dict) -> None:
+    if not isinstance(override, dict):
+        raise ValueError("override phải là dict {name, reason, ticket}")
+    name = override.get("name")
+    if name not in (policy.get("allowed_overrides") or []):
+        raise ValueError(f"Override '{name}' không nằm trong allowed_overrides của policy")
+    for key in ("reason", "ticket"):
+        value = override.get(key)
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"Override cần '{key}' không rỗng để lưu vết")
 
 
 # ---------------------------------------------------------------------------

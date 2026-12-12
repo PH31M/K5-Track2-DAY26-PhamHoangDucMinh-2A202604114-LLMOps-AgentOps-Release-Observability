@@ -1,0 +1,7 @@
+$ python src/run.py eval --label production
+# 2026-12-12T16:35:11Z
+v1.yaml [sha256:417e8368e80dc27a] dataset ds-c4a987a3bd
+  n=20 (chấm 20, coverage 100.0%) | score 65.0% [cat 90.0%, pri 55.0%, esc 50.0%] | json_valid 95.0% | tool_err 0.0% | p95 1053 ms | cost/item $0.000065
+  report: /Users/minh/GitHub-PMinh/K5-Track2-DAY26-PhamHoangDucMinh-2A202604114-LLMOps-AgentOps-Release-Observability/submission/reports/eval-v1-417e8368.json
+# exit=0
+

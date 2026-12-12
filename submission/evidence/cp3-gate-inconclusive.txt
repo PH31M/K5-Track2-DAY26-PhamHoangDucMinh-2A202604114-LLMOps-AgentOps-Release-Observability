@@ -1,0 +1,14 @@
+$ python src/run.py eval --bundle release/bundles/v1.yaml --limit 10 --out submission/reports/eval-v1-limit10.json
+# 2026-12-12T16:35:19Z
+v1.yaml [sha256:417e8368e80dc27a] dataset ds-c4a987a3bd
+  n=10 (chấm 10, coverage 100.0%) | score 63.3% [cat 90.0%, pri 60.0%, esc 40.0%] | json_valid 100.0% | tool_err 0.0% | p95 1074 ms | cost/item $0.000065
+  report: submission/reports/eval-v1-limit10.json
+# exit=0
+
+$ python src/run.py gate --baseline submission/reports/eval-v1-417e8368.json --candidate submission/reports/eval-v1-limit10.json --out submission/reports/gate-cp3-inconclusive.json
+# 2026-12-12T16:35:22Z
+
+GATE (gate-v1): INCONCLUSIVE
+  - candidate: n = 10 < min_samples = 15
+# exit=2
+

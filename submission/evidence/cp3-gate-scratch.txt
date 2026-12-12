@@ -1,0 +1,18 @@
+$ python src/run.py eval --bundle scratch/v1-temp.yaml
+# 2026-12-12T16:35:22Z
+v1-temp.yaml [sha256:a33ffb63ffb9a93f] dataset ds-c4a987a3bd
+  n=20 (chấm 20, coverage 100.0%) | score 63.3% [cat 90.0%, pri 55.0%, esc 45.0%] | json_valid 95.0% | tool_err 0.0% | p95 1053 ms | cost/item $0.000065
+  report: /Users/minh/GitHub-PMinh/K5-Track2-DAY26-PhamHoangDucMinh-2A202604114-LLMOps-AgentOps-Release-Observability/submission/reports/eval-v1-temp-a33ffb63.json
+# exit=0
+
+$ python src/run.py gate --baseline submission/reports/eval-v1-417e8368.json --candidate submission/reports/eval-v1-temp-a33ffb63.json --out submission/reports/gate-cp3-scratch.json
+# 2026-12-12T16:35:26Z
+
+GATE (gate-v1): PASS
+  [OK ] json_valid_rate          0.9500 >= 0.95
+  [OK ] tool_error_rate          0.0000 <= 0.05
+  [OK ] score_drop               0.0167 <= 0.02
+  [OK ] p95_latency_ratio        1.0000 <= 1.3
+  [OK ] cost_ratio               1.0000 <= 2.0
+# exit=0
+

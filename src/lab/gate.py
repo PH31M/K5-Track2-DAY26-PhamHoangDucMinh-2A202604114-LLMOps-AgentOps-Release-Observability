@@ -59,5 +59,53 @@ def decide(baseline: dict, candidate: dict, policy: dict) -> dict:
     Lưu ý: "score_drop" so với baseline chứ không so với một ngưỡng tuyệt đối, để bắt được trường hợp
     "tụt vài điểm nhưng vẫn trên ngưỡng" (slide §3, eval gate trong thực tế).
     """
-    # TODO CP3: hoàn thành hàm này. Dùng hàm check() ở trên để tạo từng check.
-    raise NotImplementedError("TODO CP3: decide")
+    result = {"decision": None, "policy_version": policy["policy_version"], "checks": [], "reasons": []}
+
+    # 1. Luật bằng chứng: kiểm cho cả hai phía, gom đủ mọi lý do thiếu.
+    reasons = _evidence_problems("baseline", baseline, policy) + _evidence_problems("candidate", candidate, policy)
+    for key, what in (("p95_latency_ms", "latency"), ("cost_per_item_usd", "cost")):
+        value = baseline.get(key) if isinstance(baseline, dict) else None
+        if _is_number(value) and value <= 0:
+            reasons.append(f"baseline: {key} = {value} phải > 0 để tính tỉ lệ {what}")
+    if reasons:
+        result["decision"] = "INCONCLUSIVE"
+        result["reasons"] = reasons
+        return result
+
+    # 2. Đủ bằng chứng: tính đủ 5 check, không dừng ở check hỏng đầu tiên.
+    absolute, relative = policy["absolute"], policy["relative"]
+    checks = [
+        check("json_valid_rate", candidate["json_valid_rate"], ">=", absolute["json_valid_rate_min"]),
+        check("tool_error_rate", candidate["tool_error_rate"], "<=", absolute["tool_error_rate_max"]),
+        check("score_drop", baseline["score"] - candidate["score"], "<=", relative["score_drop_max"]),
+        check("p95_latency_ratio", candidate["p95_latency_ms"] / baseline["p95_latency_ms"], "<=",
+              relative["p95_latency_ratio_max"]),
+        check("cost_ratio", candidate["cost_per_item_usd"] / baseline["cost_per_item_usd"], "<=",
+              relative["cost_ratio_max"]),
+    ]
+    result["checks"] = checks
+
+    # 3. Có check hỏng -> FAIL, mỗi check hỏng một dòng lý do.
+    failed = [c for c in checks if not c["ok"]]
+    result["reasons"] = [f"{c['name']} = {c['value']} không thỏa {c['op']} {c['threshold']}" for c in failed]
+    result["decision"] = "FAIL" if failed else "PASS"
+    return result
+
+
+def _is_number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value == value  # loại NaN
+
+
+def _evidence_problems(side: str, metrics: dict, policy: dict) -> list[str]:
+    """Các lý do khiến một phía (baseline/candidate) chưa đủ bằng chứng."""
+    if not isinstance(metrics, dict):
+        return [f"{side}: không có metric"]
+    problems = [f"{side}: thiếu metric '{k}'" for k in REQUIRED_METRICS if metrics.get(k) is None]
+    problems += [f"{side}: metric '{k}' không phải số ({metrics[k]!r})" for k in REQUIRED_METRICS
+                 if metrics.get(k) is not None and not _is_number(metrics[k])]
+    if _is_number(metrics.get("n")) and metrics["n"] < policy["min_samples"]:
+        problems.append(f"{side}: n = {metrics['n']} < min_samples = {policy['min_samples']}")
+    if _is_number(metrics.get("judge_coverage")) and metrics["judge_coverage"] < policy["min_judge_coverage"] - EPS:
+        problems.append(f"{side}: judge_coverage = {metrics['judge_coverage']} < "
+                        f"min_judge_coverage = {policy['min_judge_coverage']}")
+    return problems
